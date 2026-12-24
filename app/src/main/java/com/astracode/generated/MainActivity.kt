@@ -192,31 +192,34 @@ fun RulesTab(uiState: BotUiState, onDelete: (String) -> Unit, onToggleBot: () ->
                 }
             }
         }
-
         item {
-            Text("सक्रिय ऑटो-रिप्लाई नियम (${uiState.rules.size})", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("सक्रिय नियम (${uiState.rules.size})", fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
+        items(uiState.rules, key = { it.id }) {
+            RuleItem(rule = it, onDelete = onDelete)
+        }
+    }
+}
 
-        items(uiState.rules) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                elevation = CardDefaults.cardElevation(2.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "📱 ${it.appName}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "कीवर्ड: ${it.keyword}", fontSize = 14.sp)
-                        Text(text = "रिप्लाई: ${it.replyMessage}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(onClick = { onDelete(it.id) }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
-                    }
-                }
+@Composable
+fun RuleItem(rule: AutoRule, onDelete: (String) -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = rule.appName, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(text = "कीवर्ड: ${rule.keyword}", fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                Text(text = "रिप्लाई: ${rule.replyMessage}", fontSize = 14.sp)
+            }
+            IconButton(onClick = { onDelete(rule.id) }) {
+                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -230,7 +233,7 @@ fun LogsTab(logs: List<ReplyLog>, onClear: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("हाल के रिप्लाई इतिहास (${logs.size})", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("रिप्लाई लॉग्स (${logs.size})", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             if (logs.isNotEmpty()) {
                 TextButton(onClick = onClear) {
                     Text("सभी साफ़ करें")
@@ -239,19 +242,19 @@ fun LogsTab(logs: List<ReplyLog>, onClear: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(8.dp))
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(logs) {
+            items(logs, key = { it.id }) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(text = it.appName, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            Text(text = it.timestamp, fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
+                            Text(it.appName, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                            Text(it.timestamp, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "प्राप्त: ${it.incomingMessage}", fontSize = 13.sp)
-                        Text(text = "भेजा गया: ${it.sentReply}", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.secondary)
+                        Text("आने वाला संदेश: ${it.incomingMessage}", fontSize = 13.sp)
+                        Text("भेजा गया रिप्लाई: ${it.sentReply}", fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -266,14 +269,14 @@ fun TemplatesTab(templates: List<BotTemplate>) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Text("प्रीसेट रिप्लाई टम्प्लेट", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("त्वरित संदेश टम्प्लेट", fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
-        items(templates) {
+        items(templates, key = { it.id }) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(text = it.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(it.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = it.content, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(it.content, fontSize = 14.sp)
                 }
             }
         }
