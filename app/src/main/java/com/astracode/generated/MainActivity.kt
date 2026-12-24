@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -57,7 +56,7 @@ fun MainScreen(viewModel: BotViewModel, uiState: BotUiState) {
                 actions = {
                     IconButton(onClick = { viewModel.toggleDarkMode() }) {
                         Icon(
-                            imageVector = if (uiState.isDarkMode) Icons.Default.Warming
+                            imageVector = if (uiState.isDarkMode) Icons.Default.WbSunny
                             else Icons.Default.DarkMode,
                             contentDescription = "Toggle Theme"
                         )
@@ -174,15 +173,16 @@ fun RulesTab(uiState: BotUiState, onDelete: (String) -> Unit, onToggleBot: () ->
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (uiState.isBotActive) "बॉट सक्रिय है (Active)" else "बॉट बंद है (Paused)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "सभी नोटिफिकेशन पर ऑटोमैटिक रिप्लाई चालू है",
-                            fontSize = 12.sp
+                            text = "सभी नोटिफिकेशन पर ऑटोमैटिक रिप्लाई चालू है।",
+                            fontSize = 13.sp
                         )
                     }
                     Switch(
@@ -192,9 +192,16 @@ fun RulesTab(uiState: BotUiState, onDelete: (String) -> Unit, onToggleBot: () ->
                 }
             }
         }
+
         item {
-            Text("सक्रिय नियम (${uiState.rules.size})", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(
+                text = "सक्रिय नियम (${uiState.rules.size})",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
         }
+
         items(uiState.rules, key = { it.id }) {
             RuleItem(rule = it, onDelete = onDelete)
         }
@@ -213,13 +220,15 @@ fun RuleItem(rule: AutoRule, onDelete: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = rule.appName, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Badge { Text(rule.appName) }
+                    Text(text = "कीवर्ड: ${rule.keyword}", fontWeight = FontWeight.Bold)
+                }
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(text = "कीवर्ड: ${rule.keyword}", fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                Text(text = "रिप्लाई: ${rule.replyMessage}", fontSize = 14.sp)
+                Text(text = "रिप्लाई: \"${rule.replyMessage}\"")
             }
             IconButton(onClick = { onDelete(rule.id) }) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Default.Delete, contentDescription = "Delete Rule", tint = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -233,31 +242,52 @@ fun LogsTab(logs: List<ReplyLog>, onClear: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("रिप्लाई लॉग्स (${logs.size})", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(
+                text = "हाल के लॉग्स (${logs.size})",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp
+            )
             if (logs.isNotEmpty()) {
                 TextButton(onClick = onClear) {
-                    Text("सभी साफ़ करें")
+                    Text("सभी साफ करें")
                 }
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(logs, key = { it.id }) {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(it.appName, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
-                            Text(it.timestamp, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("आने वाला संदेश: ${it.incomingMessage}", fontSize = 13.sp)
-                        Text("भेजा गया रिप्लाई: ${it.sentReply}", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    }
+        if (logs.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("कोई लॉग उपलब्ध नहीं है", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(logs, key = { it.id }) {
+                    LogItem(log = it)
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun LogItem(log: ReplyLog) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(12.dp).fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Badge { Text(log.appName) }
+                Text(text = log.timestamp, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(text = "आने वाला संदेश: ${log.incomingMessage}", fontSize = 13.sp)
+            Text(text = "भेजा गया रिप्लाई: ${log.sentReply}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -269,14 +299,21 @@ fun TemplatesTab(templates: List<BotTemplate>) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Text("त्वरित संदेश टम्प्लेट", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(
+                text = "त्वरित उत्तर टम्प्लेट",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp
+            )
         }
         items(templates, key = { it.id }) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(it.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(text = it.title, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(it.content, fontSize = 14.sp)
+                    Text(text = it.content)
                 }
             }
         }
