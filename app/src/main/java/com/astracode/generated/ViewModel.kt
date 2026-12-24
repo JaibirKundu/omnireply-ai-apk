@@ -1,4 +1,5 @@
 package com.astracode.generated
+
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
@@ -10,15 +11,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
 
 data class AutoRule(
     val id: String,
@@ -178,6 +175,16 @@ class BotViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun persist(state: BotUiState) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.saveData(state)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {}
+        }
+    }
+
     fun toggleBotStatus() {
         _uiState.update { current ->
             val updated = current.copy(isBotActive = !current.isBotActive)
@@ -226,25 +233,6 @@ class BotViewModel(application: Application) : AndroidViewModel(application) {
             val updated = current.copy(logs = emptyList())
             persist(updated)
             updated
-        }
-    }
-
-    fun addTemplate(title: String, content: String) {
-        _uiState.update { current ->
-            val newTemplate = BotTemplate(System.currentTimeMillis().toString(), title, content)
-            val updated = current.copy(templates = listOf(newTemplate) + current.templates)
-            persist(updated)
-            updated
-        }
-    }
-
-    private fun persist(state: BotUiState) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                repository.saveData(state)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {}
         }
     }
 }
